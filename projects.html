@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>项目作品 · 青云防线</title>
+  <meta name="description" content="青云防线作品试玩：四六级单词、探索推进、中文输入、多义护盾与坏蛋收容所。" />
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="stylesheet" href="assets/style.css?v=20261207" />
+  <link rel="stylesheet" href="assets/game.css?v=20261207" />
+</head>
+<body data-page="game" class="game-body">
+  <header class="site-header game-header">
+    <div class="container nav-wrap">
+      <a class="brand" href="index.html" aria-label="青云防线首页">
+        <span class="brand-mark" aria-hidden="true">青</span>
+        <span class="brand-text">
+          <span class="brand-name">青云防线</span>
+          <span class="brand-sub">QINGYUN DEFENSE</span>
+        </span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="打开菜单" aria-expanded="false" aria-controls="siteNav">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="nav" id="siteNav" aria-label="主导航">
+        <ul class="nav-links">
+          <li><a href="index.html">首页</a></li>
+          <li><a href="about.html">个人介绍</a></li>
+          <li><a href="projects.html" class="active" aria-current="page">项目作品</a></li>
+          <li><a href="contact.html">联系我</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="game-shell" id="gameShell">
+    <canvas id="gameCanvas" aria-label="青云防线游戏画面"></canvas>
+
+    <div class="game-hud">
+      <div class="hud-left">
+        <div class="hud-stat">
+          <span class="hud-label">生命</span>
+          <span class="hp-pips" id="hpPips" aria-label="生命值"></span>
+          <span class="hud-invincible">无敌</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">击杀</span>
+          <span class="hud-value" id="killCount">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">里程</span>
+          <span class="hud-value" id="distanceCount">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">最高</span>
+          <span class="hud-value" id="bestCount">0</span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <button class="hud-btn" id="saveBtn" type="button">存档</button>
+        <button class="hud-btn" id="helpBtn" type="button">操作</button>
+        <button class="hud-btn" id="containmentBtn" type="button">收容所 <span id="containmentCount">0</span></button>
+        <button class="hud-btn" id="resetBtn" type="button">重开</button>
+        <button class="hud-btn" id="audioBtn" type="button">♪ 音乐</button>
+        <input class="hud-volume" id="volumeRange" type="range" min="0" max="100" value="45" aria-label="背景音乐音量" />
+        <a class="hud-btn" href="about.html">玩法</a>
+      </div>
+    </div>
+
+    <p class="game-tip" id="gameTip">按 ↑ 前进 · 输入中文释义 · Enter 发射</p>
+
+    <div class="game-dock">
+      <p class="time-quote" id="timeQuote" aria-live="polite"></p>
+      <div class="motivation-row">
+        <span class="combo-badge" id="comboBadge">连击 ×0</span>
+        <span class="score-badge" id="scoreText">得分 0</span>
+        <span class="level-badge" id="levelText">词力 Lv.1</span>
+        <span class="level-meter"><i id="levelFill"></i></span>
+        <span class="collect-badge" id="collectText">收藏 0</span>
+        <span class="next-reward" id="nextReward">下一奖励：连击 5</span>
+      </div>
+      <div class="target-strip" id="targetStrip">
+        <span class="target-empty">按 ↑ 前进，寻找第一处词兽裂隙</span>
+      </div>
+      <form class="input-row" id="answerForm" autocomplete="off">
+        <span class="prompt-mark" aria-hidden="true">&gt;</span>
+        <input
+          class="answer-input"
+          id="answerInput"
+          type="text"
+          placeholder="输入中文释义，Enter 发射"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          aria-label="输入中文释义"
+        />
+        <button class="dock-btn primary" id="fireBtn" type="submit">发射</button>
+      </form>
+      <div class="dock-footer">
+        <div class="weapon-group" aria-label="武器切换">
+          <button class="weapon-btn active" id="bowBtn" type="button" data-weapon="bow">弓箭 <kbd>1</kbd></button>
+          <button class="weapon-btn" id="lightningBtn" type="button" data-weapon="lightning">闪电 <kbd>2</kbd></button>
+          <button class="weapon-btn" id="meteorBtn" type="button" data-weapon="meteor">陨石 <kbd>3</kbd></button>
+          <button class="weapon-btn" id="swordBtn" type="button" data-weapon="sword">仙剑 <kbd>4</kbd></button>
+          <button class="weapon-btn" id="hammerBtn" type="button" data-weapon="hammer">流星锤 <kbd>5</kbd></button>
+          <button class="weapon-btn" id="axeBtn" type="button" data-weapon="axe">斧头 <kbd>6</kbd></button>
+          <button class="weapon-btn" id="railgunBtn" type="button" data-weapon="railgun">电磁枪 <kbd>7</kbd></button>
+        </div>
+        <div class="dock-buttons">
+          <button class="dock-btn" id="sideBtn" type="button">换边 <kbd>B</kbd></button>
+          <button class="dock-btn accent" id="advanceBtn" type="button">↑ 前进</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="milestone" id="milestone" aria-live="polite"></div>
+    <div class="game-toast" id="gameToast" role="status"></div>
+    <div class="flash-red" id="flashRed" aria-hidden="true"></div>
+
+    <div class="game-overlay" id="startOverlay">
+      <div class="overlay-card">
+        <p class="overlay-kicker">QINGYUN DEFENSE / WORD TD</p>
+        <h1>青云防线</h1>
+        <p>一个把英语单词记忆做成探索式塔防的学生作品。主角满血无敌，放心试词。</p>
+        <ul class="overlay-rules">
+          <li><kbd>↑</kbd> 每次前进 8 格；第 24 格触发第一处词兽（约 3 次）。有词兽时必须先清场。</li>
+          <li>输入中文，<kbd>Enter</kbd> 发射。护盾可以任意顺序击破，近义词也算。</li>
+          <li><kbd>1</kbd> 弓箭 / <kbd>2</kbd> 闪电 / <kbd>3</kbd> 陨石 / <kbd>4</kbd> 仙剑 / <kbd>5</kbd> 流星锤 / <kbd>6</kbd> 斧头 / <kbd>7</kbd> 电磁枪；<kbd>B</kbd> 换边。</li>
+          <li>主角满血无敌，漏怪不扣血，只会进入收容所。</li>
+        </ul>
+        <div class="overlay-actions">
+          <button class="btn btn-primary" id="startBtn" type="button">开始新局</button>
+          <button class="btn btn-ghost" id="continueBtn" type="button" hidden="hidden">继续上次进度</button>
+          <button class="btn btn-ghost" id="openSaveFromStart" type="button">读档</button>
+        </div>
+        <p class="overlay-small">连击、得分、词力等级、图鉴收藏和成就都会成长；打错只断连击，不会失败。</p>
+        <p class="overlay-small">背景音乐由 Web Audio 实时合成；无语音播报。</p>
+      </div>
+    </div>
+
+    <div class="modal" id="containmentModal" hidden="hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>英语坏蛋收容所</h2>
+          <button class="modal-close" id="containmentClose" type="button" aria-label="关闭收容所">×</button>
+        </div>
+        <p class="modal-sub">漏掉的词会收进这里，也可以手动加入。这里只用于复习，不能二次打击。</p>
+        <form class="containment-form" id="containmentForm">
+          <input id="containmentEn" type="text" placeholder="英文单词" autocomplete="off" />
+          <input id="containmentCn" type="text" placeholder="中文释义，多个用 / 分隔" autocomplete="off" />
+          <button class="btn btn-primary btn-small" type="submit">加入</button>
+        </form>
+        <div class="word-list" id="containmentList"></div>
+        <p class="containment-quote" id="containmentQuote" aria-live="polite"></p>
+        <p class="containment-note">
+          收容所单词默认无敌：点「打击」只会出现时光箴言，不能击破，只能删除。
+        </p>
+        <div class="modal-actions">
+          <button class="btn btn-ghost btn-small" id="clearContainment" type="button">清空记录</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="helpModal" hidden="hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>操作与规则</h2>
+          <button class="modal-close" id="helpClose" type="button" aria-label="关闭操作说明">×</button>
+        </div>
+        <p class="modal-sub">主角满血无敌。先看清前进规则，再按 ↑ 出发。</p>
+        <div class="help-list">
+          <div class="help-row">
+            <span class="keycap">↑</span>
+            <div><strong>前进 8 格</strong><p>第 24 格触发第一处词兽，也就是按 3 次；之后每清完一波再走约 5～8 次。有词兽时不能前进。</p></div>
+          </div>
+          <div class="help-row">
+            <span class="keycap">Enter</span>
+            <div><strong>输入中文发射</strong><p>输入词兽对应的中文释义；标点、空格、末尾的「的」都可以忽略，常见近义词也接受。</p></div>
+          </div>
+          <div class="help-row">
+            <span class="keycap">1 / 2 / 3</span>
+            <div><strong>切换武器</strong><p>1 弓箭、2 闪电、3 陨石、4 仙剑、5 流星锤、6 斧头、7 电磁枪。武器只命中当前输入对应的词兽，不误伤。</p></div>
+          </div>
+          <div class="help-row">
+            <span class="keycap">B</span>
+            <div><strong>换边</strong><p>主角在左下角和右下角之间切换，不影响战斗。</p></div>
+          </div>
+          <div class="help-row">
+            <span class="keycap">盾</span>
+            <div><strong>多义词护盾</strong><p>护盾不要求顺序，答对任意一个未破的释义即可减一层；全部破完就击杀。</p></div>
+          </div>
+          <div class="help-row">
+            <span class="keycap">▣</span>
+            <div><strong>无敌与收容所</strong><p>遇到不会的词，点词条后的「收容」可立刻送进收容所，不必等它走过来。收容所可手动增删；点「打击」只会出现时光箴言，单词默认无敌、不能击破。</p></div>
+          </div>
+          <div class="help-row">
+            <span class="keycap">死</span>
+            <div><strong>七种死亡画面</strong><p>弓箭留下箭矢；闪电劈成灰；陨石引燃全身；仙剑留下斩痕；流星锤压扁；斧头劈开；电磁枪把身体分解成网格。</p></div>
+          </div>
+          <div class="help-row">
+            <span class="keycap">档</span>
+            <div><strong>存档与继续</strong><p>右上角「存档」有自动存档和 3 个手动存档位。退出浏览器后，在开始界面点「继续上次进度」即可接着玩。</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="saveModal" hidden="hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>存档 / 读档</h2>
+          <button class="modal-close" id="saveClose" type="button" aria-label="关闭存档面板">×</button>
+        </div>
+        <p class="modal-sub">自动存档会在前进、击杀、漏怪时更新；手动存档有 3 个位置。</p>
+        <div class="autosave-card" id="autosaveSummary">
+          <span class="autosave-label">自动存档</span>
+          <span class="autosave-text" id="autosaveText">暂无进度</span>
+          <button class="btn btn-primary btn-small" id="continueFromSave" type="button">继续</button>
+        </div>
+        <div class="save-slots" id="saveSlots"></div>
+        <p class="containment-note">存档保存在本机浏览器，换电脑或清除浏览器数据后会丢失。</p>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/words.js?v=20261207"></script>
+  <script src="assets/main.js?v=20261207"></script>
+  <script src="assets/game.js?v=20261207"></script>
+</body>
+</html>

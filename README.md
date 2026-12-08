@@ -23,6 +23,32 @@
 
 不要把 `work`、`.codex`、API Key 或其他本地工具一起上传。
 
+正确上传后的目录应该长这样：
+
+```text
+仓库根目录/
+  index.html
+  about.html
+  projects.html
+  contact.html
+  README.md
+  assets/
+    style.css
+    game.css
+    main.js
+    game.js
+    words.js
+    avatar.jpg
+    poems/
+    hometown/
+```
+
+如果线上页面变成没有样式的纯文本、照片只显示“师庆耀的照片”这类文字，通常不是 GitHub Pages 坏了，而是 `assets` 没有传到仓库根目录。可以直接在浏览器打开下面的地址确认：
+
+`https://你的用户名.github.io/assets/style.css`
+
+如果这个地址是 404，请在仓库里用 **Add file → Upload files** 把 `assets` 文件夹连同四个 HTML 一起上传。不要只上传 HTML，也不要把 `assets` 放在 `personal-site/assets` 这样多套一层。
+
 ## 存档说明
 
 游戏存档保存在当前浏览器的 localStorage 中，不会自动同步到另一台设备。电脑和手机各自有独立的最高击杀、收容所和存档位。

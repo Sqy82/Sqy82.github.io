@@ -48,6 +48,10 @@
           <span class="hud-value" id="killCount">0</span>
         </div>
         <div class="hud-stat">
+          <span class="hud-label">难度</span>
+          <span class="hud-value" id="difficultyLabel">初中</span>
+        </div>
+        <div class="hud-stat">
           <span class="hud-label">里程</span>
           <span class="hud-value" id="distanceCount">0</span>
         </div>
@@ -57,6 +61,7 @@
         </div>
       </div>
       <div class="hud-right">
+        <button class="hud-btn" id="insightBtn" type="button">洞悉 <span id="insightCount">0</span></button>
         <button class="hud-btn" id="saveBtn" type="button">存档</button>
         <button class="hud-btn" id="helpBtn" type="button">操作</button>
         <button class="hud-btn" id="containmentBtn" type="button">收容所 <span id="containmentCount">0</span></button>
@@ -122,6 +127,13 @@
         <p class="overlay-kicker">QINGYUN DEFENSE / WORD TD</p>
         <h1>青云防线</h1>
         <p>一个把英语单词记忆做成探索式塔防的学生作品。主角满血无敌，放心试词。</p>
+        <div class="difficulty-picker" id="difficultyPicker" role="group" aria-label="选择词汇难度">
+          <button type="button" data-difficulty="primary">小学基础词</button>
+          <button type="button" data-difficulty="junior">初中词汇</button>
+          <button type="button" data-difficulty="senior">高中词汇</button>
+          <button type="button" data-difficulty="transition">过渡词汇</button>
+        </div>
+        <p class="difficulty-hint" id="difficultyHint">初中词汇：常见动作、学习和生活环境词。</p>
         <ul class="overlay-rules">
           <li><kbd>↑</kbd> 每次前进 8 格；第 24 格触发第一处词兽（约 3 次）。有词兽时必须先清场。</li>
           <li>输入中文，<kbd>Enter</kbd> 发射。护盾可以任意顺序击破，近义词也算。</li>
@@ -131,6 +143,7 @@
         <div class="overlay-actions">
           <button class="btn btn-primary" id="startBtn" type="button">开始新局</button>
           <button class="btn btn-ghost" id="continueBtn" type="button" hidden="hidden">继续上次进度</button>
+          <button class="btn btn-ghost" id="openInsightFromStart" type="button">洞悉复习</button>
           <button class="btn btn-ghost" id="openSaveFromStart" type="button">读档</button>
         </div>
         <p class="overlay-small">连击、得分、词力等级、图鉴收藏和成就都会成长；打错只断连击，不会失败。</p>
@@ -201,6 +214,10 @@
             <span class="keycap">档</span>
             <div><strong>存档与继续</strong><p>右上角「存档」有自动存档和 3 个手动存档位。退出浏览器后，在开始界面点「继续上次进度」即可接着玩。</p></div>
           </div>
+          <div class="help-row">
+            <span class="keycap">洞</span>
+            <div><strong>洞悉复习</strong><p>开始界面或右上角可以打开「洞悉」。它会按艾宾浩斯记忆曲线，根据正确率和反应时间安排下次复习，并展示词根、词缀、近义词、反义词和场景图谱。</p></div>
+          </div>
         </div>
       </div>
     </div>
@@ -219,6 +236,38 @@
         </div>
         <div class="save-slots" id="saveSlots"></div>
         <p class="containment-note">存档保存在本机浏览器，换电脑或清除浏览器数据后会丢失。</p>
+      </div>
+    </div>
+
+    <div class="modal" id="insightModal" hidden="hidden">
+      <div class="modal-card insight-card">
+        <div class="modal-head">
+          <h2>洞悉</h2>
+          <button class="modal-close" id="insightClose" type="button" aria-label="关闭洞悉">×</button>
+        </div>
+        <p class="modal-sub">艾宾浩斯记忆曲线 × 本地知识图谱。根据正确率和反应时间安排下一次复习。</p>
+        <div class="insight-stats">
+          <span>已记录 <strong id="insightTotal">0</strong> 词</span>
+          <span>待复习 <strong id="insightDue">0</strong> 词</span>
+          <span>平均正确率 <strong id="insightAccuracy">--</strong></span>
+        </div>
+        <div class="insight-list" id="insightList"></div>
+        <div class="insight-review" id="insightReview" hidden="hidden">
+          <p class="insight-level" id="insightLevel">初中词汇</p>
+          <h3 id="insightWord">word</h3>
+          <p class="insight-hint" id="insightMeaningHint">请回忆它的中文释义</p>
+          <form class="insight-form" id="insightForm">
+            <input id="insightInput" type="text" placeholder="输入中文释义" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <button class="btn btn-primary btn-small" type="submit">检查</button>
+          </form>
+          <p class="insight-feedback" id="insightFeedback"></p>
+          <div class="insight-graph" id="insightGraph"></div>
+          <button class="btn btn-ghost btn-small" id="insightNext" type="button" hidden="hidden">下一个</button>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary btn-small" id="insightStart" type="button">开始复习</button>
+        </div>
+        <p class="containment-note">洞悉记录保存在本机浏览器；它只复习，不会再次攻击收容所里的词。</p>
       </div>
     </div>
   </main>

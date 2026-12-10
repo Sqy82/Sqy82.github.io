@@ -6,8 +6,8 @@
   <title>项目作品 · 青云防线</title>
   <meta name="description" content="青云防线作品试玩：四六级单词、探索推进、中文输入、多义护盾与坏蛋收容所。" />
   <script>document.documentElement.classList.add("js");</script>
-  <link rel="stylesheet" href="style.css?v=20261207" />
-  <link rel="stylesheet" href="game.css?v=20261207" />
+  <link rel="stylesheet" href="style.css?v=20261210" />
+  <link rel="stylesheet" href="game.css?v=20261210" />
 </head>
 <body data-page="game" class="game-body">
   <header class="site-header game-header">
@@ -49,7 +49,12 @@
         </div>
         <div class="hud-stat">
           <span class="hud-label">难度</span>
-          <span class="hud-value" id="difficultyLabel">初中</span>
+          <select class="hud-difficulty-select" id="difficultySelect" aria-label="切换难度">
+            <option value="primary">小学</option>
+            <option value="junior" selected="selected">初中</option>
+            <option value="senior">高中</option>
+            <option value="transition">过渡</option>
+          </select>
         </div>
         <div class="hud-stat">
           <span class="hud-label">里程</span>
@@ -157,6 +162,11 @@
           <h2>英语坏蛋收容所</h2>
           <button class="modal-close" id="containmentClose" type="button" aria-label="关闭收容所">×</button>
         </div>
+        <div class="modal-tabs" role="tablist" aria-label="收容所与洞悉">
+          <button class="active" id="containmentTab" type="button">收容 / 复习</button>
+          <button id="insightTab" type="button">洞悉</button>
+        </div>
+        <div id="containmentPanel">
         <p class="modal-sub">漏掉的词会收进这里，也可以手动加入。这里只用于复习，不能二次打击。</p>
         <form class="containment-form" id="containmentForm">
           <input id="containmentEn" type="text" placeholder="英文单词" autocomplete="off" />
@@ -170,6 +180,32 @@
         </p>
         <div class="modal-actions">
           <button class="btn btn-ghost btn-small" id="clearContainment" type="button">清空记录</button>
+        </div>
+        </div>
+        <div id="insightPanel" hidden="hidden">
+          <p class="modal-sub">洞悉 · 艾宾浩斯记忆曲线 × 本地知识图谱。根据正确率和反应时间安排下一次复习。</p>
+          <div class="insight-stats">
+            <span>已记录 <strong id="insightTotal">0</strong> 词</span>
+            <span>待复习 <strong id="insightDue">0</strong> 词</span>
+            <span>平均正确率 <strong id="insightAccuracy">--</strong></span>
+          </div>
+          <div class="insight-list" id="insightList"></div>
+          <div class="insight-review" id="insightReview" hidden="hidden">
+            <p class="insight-level" id="insightLevel">初中词汇</p>
+            <h3 id="insightWord">word</h3>
+            <p class="insight-hint" id="insightMeaningHint">请回忆它的中文释义</p>
+            <form class="insight-form" id="insightForm">
+              <input id="insightInput" type="text" placeholder="输入中文释义" autocomplete="off" autocapitalize="off" spellcheck="false" />
+              <button class="btn btn-primary btn-small" type="submit">检查</button>
+            </form>
+            <p class="insight-feedback" id="insightFeedback"></p>
+            <div class="insight-graph" id="insightGraph"></div>
+            <button class="btn btn-ghost btn-small" id="insightNext" type="button" hidden="hidden">下一个</button>
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-primary btn-small" id="insightStart" type="button">开始复习</button>
+          </div>
+          <p class="containment-note">洞悉记录保存在本机浏览器；它只复习，不会再次攻击收容所里的词。</p>
         </div>
       </div>
     </div>
@@ -215,8 +251,12 @@
             <div><strong>存档与继续</strong><p>右上角「存档」有自动存档和 3 个手动存档位。退出浏览器后，在开始界面点「继续上次进度」即可接着玩。</p></div>
           </div>
           <div class="help-row">
+            <span class="keycap">难</span>
+            <div><strong>切换难度</strong><p>开始界面或游戏上方的难度下拉框都可以选择小学、初中、高中、过渡词汇；切换后下一波词兽使用新词库。</p></div>
+          </div>
+          <div class="help-row">
             <span class="keycap">洞</span>
-            <div><strong>洞悉复习</strong><p>开始界面或右上角可以打开「洞悉」。它会按艾宾浩斯记忆曲线，根据正确率和反应时间安排下次复习，并展示词根、词缀、近义词、反义词和场景图谱。</p></div>
+            <div><strong>洞悉复习</strong><p>打开「收容所」，切到「洞悉」标签即可复习；右上角也有快捷入口。它会按艾宾浩斯记忆曲线安排复习，并展示词根、词缀、近义词、反义词、关联词与场景图谱。</p></div>
           </div>
         </div>
       </div>
@@ -239,42 +279,12 @@
       </div>
     </div>
 
-    <div class="modal" id="insightModal" hidden="hidden">
-      <div class="modal-card insight-card">
-        <div class="modal-head">
-          <h2>洞悉</h2>
-          <button class="modal-close" id="insightClose" type="button" aria-label="关闭洞悉">×</button>
-        </div>
-        <p class="modal-sub">艾宾浩斯记忆曲线 × 本地知识图谱。根据正确率和反应时间安排下一次复习。</p>
-        <div class="insight-stats">
-          <span>已记录 <strong id="insightTotal">0</strong> 词</span>
-          <span>待复习 <strong id="insightDue">0</strong> 词</span>
-          <span>平均正确率 <strong id="insightAccuracy">--</strong></span>
-        </div>
-        <div class="insight-list" id="insightList"></div>
-        <div class="insight-review" id="insightReview" hidden="hidden">
-          <p class="insight-level" id="insightLevel">初中词汇</p>
-          <h3 id="insightWord">word</h3>
-          <p class="insight-hint" id="insightMeaningHint">请回忆它的中文释义</p>
-          <form class="insight-form" id="insightForm">
-            <input id="insightInput" type="text" placeholder="输入中文释义" autocomplete="off" autocapitalize="off" spellcheck="false" />
-            <button class="btn btn-primary btn-small" type="submit">检查</button>
-          </form>
-          <p class="insight-feedback" id="insightFeedback"></p>
-          <div class="insight-graph" id="insightGraph"></div>
-          <button class="btn btn-ghost btn-small" id="insightNext" type="button" hidden="hidden">下一个</button>
-        </div>
-        <div class="modal-actions">
-          <button class="btn btn-primary btn-small" id="insightStart" type="button">开始复习</button>
-        </div>
-        <p class="containment-note">洞悉记录保存在本机浏览器；它只复习，不会再次攻击收容所里的词。</p>
-      </div>
-    </div>
   </main>
 
-  <script src="words.js?v=20261207"></script>
-  <script src="main.js?v=20261207"></script>
-  <script src="game.js?v=20261207"></script>
+  <script src="words.js?v=20261210"></script>
+  <script src="worddata.js?v=20261210"></script>
+  <script src="main.js?v=20261210"></script>
+  <script src="game.js?v=20261210"></script>
 </body>
 </html>
 

@@ -7,9 +7,28 @@
   }
 
   var ctx = canvas.getContext("2d");
-  var bank = Array.isArray(window.WORD_BANK) ? window.WORD_BANK : [];
+  var banks = window.WORD_BANKS || {
+    transition: Array.isArray(window.WORD_BANK) ? window.WORD_BANK : []
+  };
+  var levelInfo = window.WORD_LEVELS || [
+    { id: "primary", label: "小学基础词", short: "小学", hint: "" },
+    { id: "junior", label: "初中词汇", short: "初中", hint: "" },
+    { id: "senior", label: "高中词汇", short: "高中", hint: "" },
+    { id: "transition", label: "过渡词汇", short: "过渡", hint: "" }
+  ];
   var aliases = window.WORD_ALIASES || {};
-  if (!bank.length) {
+  var wordGraph = window.WORD_GRAPH || {};
+  var largeBanks = window.WORD_BANKS_LARGE || {};
+  Object.keys(largeBanks).forEach(function (key) {
+    if (Array.isArray(largeBanks[key]) && largeBanks[key].length) {
+      banks[key] = largeBanks[key];
+    }
+  });
+  var graphExtra = window.WORD_GRAPH_EXTRA || {};
+  Object.keys(graphExtra).forEach(function (key) {
+    if (!wordGraph[key]) wordGraph[key] = graphExtra[key];
+  });
+  if (!banks.transition || !banks.transition.length) {
     return;
   }
 
@@ -22,6 +41,8 @@
   var STORAGE_CONTAINMENT = "qingyun-containment-v1";
   var STORAGE_AUTO = "qingyun-autosave-v1";
   var STORAGE_SLOTS = "qingyun-slots-v1";
+  var STORAGE_DIFFICULTY = "qingyun-difficulty-v1";
+  var STORAGE_INSIGHT = "qingyun-insight-v1";
   var PALETTE = ["#ff5d6c", "#ff4fd8", "#9b6cff", "#43e4ff"];
   var MILESTONES = [
     { at: 100, text: "一破 · 卧龙出山" },
@@ -48,6 +69,7 @@
     killCount: document.getElementById("killCount"),
     distanceCount: document.getElementById("distanceCount"),
     bestCount: document.getElementById("bestCount"),
+    difficultySelect: document.getElementById("difficultySelect"),
     comboBadge: document.getElementById("comboBadge"),
     scoreText: document.getElementById("scoreText"),
     levelText: document.getElementById("levelText"),
@@ -58,6 +80,8 @@
     helpBtn: document.getElementById("helpBtn"),
     resetBtn: document.getElementById("resetBtn"),
     containmentBtn: document.getElementById("containmentBtn"),
+    insightBtn: document.getElementById("insightBtn"),
+    insightCount: document.getElementById("insightCount"),
     saveBtn: document.getElementById("saveBtn"),
     audioBtn: document.getElementById("audioBtn"),
     volumeRange: document.getElementById("volumeRange"),
@@ -85,6 +109,10 @@
     openSaveFromStart: document.getElementById("openSaveFromStart"),
     containmentModal: document.getElementById("containmentModal"),
     containmentClose: document.getElementById("containmentClose"),
+    containmentTab: document.getElementById("containmentTab"),
+    insightTab: document.getElementById("insightTab"),
+    containmentPanel: document.getElementById("containmentPanel"),
+    insightPanel: document.getElementById("insightPanel"),
     containmentList: document.getElementById("containmentList"),
     containmentForm: document.getElementById("containmentForm"),
     containmentEn: document.getElementById("containmentEn"),
@@ -98,6 +126,23 @@
     saveSlots: document.getElementById("saveSlots"),
     autosaveText: document.getElementById("autosaveText"),
     continueFromSave: document.getElementById("continueFromSave"),
+    difficultyPicker: document.getElementById("difficultyPicker"),
+    difficultyHint: document.getElementById("difficultyHint"),
+    openInsightFromStart: document.getElementById("openInsightFromStart"),
+    insightTotal: document.getElementById("insightTotal"),
+    insightDue: document.getElementById("insightDue"),
+    insightAccuracy: document.getElementById("insightAccuracy"),
+    insightList: document.getElementById("insightList"),
+    insightReview: document.getElementById("insightReview"),
+    insightLevel: document.getElementById("insightLevel"),
+    insightWord: document.getElementById("insightWord"),
+    insightMeaningHint: document.getElementById("insightMeaningHint"),
+    insightForm: document.getElementById("insightForm"),
+    insightInput: document.getElementById("insightInput"),
+    insightFeedback: document.getElementById("insightFeedback"),
+    insightGraph: document.getElementById("insightGraph"),
+    insightNext: document.getElementById("insightNext"),
+    insightStart: document.getElementById("insightStart"),
     dock: document.querySelector(".game-dock")
   };
 
@@ -114,6 +159,7 @@
     level: 1,
     achievements: {},
     best: readNumber(STORAGE_BEST, 0),
+    difficulty: readText(STORAGE_DIFFICULTY, "junior"),
     nextEncounter: FIRST_ENCOUNTER,
     weapon: "bow",
     side: "left",
@@ -128,6 +174,7 @@
     shake: 0,
     time: 0,
     composing: false,
+    answerStartedAt: 0,
     modalOpen: false,
     nextId: 1,
     flash: 0
@@ -143,6 +190,11 @@
   var quoteTimer = 0;
   var autosaveTimer = 0;
   var quoteIndex = 0;
+  var insightData = loadInsightData();
+  var insightQueue = [];
+  var insightIndex = 0;
+  var insightStartedAt = 0;
+  var insightComposing = false;
   var audio = new SynthAudio();
   var debug = new URLSearchParams(window.location.search).has("debug");
 
@@ -198,6 +250,27 @@
     }
   }
 
+  function readText(key, fallback) {
+    try {
+      var value = window.localStorage.getItem(key);
+      return value || fallback;
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  function writeText(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch (error) {
+      /* 本地存储不可用时静默降级 */
+    }
+  }
+
+  function currentBank() {
+    return banks[state.difficulty] || banks.transition || [];
+  }
+
   function loadContainment() {
     try {
       var raw = window.localStorage.getItem(STORAGE_CONTAINMENT);
@@ -228,6 +301,7 @@
       savedAt: Date.now(),
       weapon: state.weapon,
       side: state.side,
+      difficulty: state.difficulty,
       kills: state.kills,
       distance: state.distance,
       score: state.score,
@@ -395,6 +469,7 @@
     state.milestoneIndex = Math.max(0, Number(data.milestoneIndex) || 0);
     state.best = Math.max(state.best, Number(data.best) || 0, state.kills);
     state.side = data.side === "right" ? "right" : "left";
+    state.difficulty = banks[data.difficulty] ? data.difficulty : state.difficulty;
     state.weapon = ["bow", "lightning", "meteor", "sword", "hammer", "axe", "railgun"].indexOf(data.weapon) >= 0
       ? data.weapon
       : "bow";
@@ -448,6 +523,7 @@
     setWeapon(state.weapon);
     updateHUD();
     updateTargets();
+    updateDifficultyUI();
     renderContainment();
     refreshContinueUI();
     audio.start();
@@ -561,6 +637,297 @@
     renderSaveSlots();
     dom.saveModal.hidden = false;
     dom.saveClose.focus();
+  }
+
+  /* ---------- 洞悉：本地知识图谱 + 艾宾浩斯复习 ---------- */
+  function loadInsightData() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_INSIGHT);
+      var data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === "object" ? data : {};
+    } catch (error) {
+      return {};
+    }
+  }
+
+  function saveInsightData() {
+    try {
+      window.localStorage.setItem(STORAGE_INSIGHT, JSON.stringify(insightData));
+    } catch (error) {
+      /* 本地存储不可用时静默降级 */
+    }
+  }
+
+  function insightRecords() {
+    return Object.keys(insightData)
+      .map(function (key) {
+        return insightData[key];
+      })
+      .filter(function (record) {
+        return record && record.en;
+      });
+  }
+
+  function insightDueCount() {
+    var now = Date.now();
+    return insightRecords().filter(function (record) {
+      return Number(record.nextReview) <= now;
+    }).length;
+  }
+
+  function updateInsightBadge() {
+    if (dom.insightCount) {
+      dom.insightCount.textContent = String(insightDueCount());
+    }
+  }
+
+  function recordInsight(en, level, correct, reactionMs, meanings) {
+    if (!en) return;
+    var key = (level || state.difficulty) + "|" + en;
+    var now = Date.now();
+    var record = insightData[key] || {
+      en: en,
+      level: level || state.difficulty,
+      attempts: 0,
+      correct: 0,
+      wrong: 0,
+      streak: 0,
+      bestStreak: 0,
+      ease: 2.4,
+      interval: 0,
+      lastSeen: 0,
+      nextReview: 0,
+      cn: []
+    };
+
+    if (meanings && meanings.length) record.cn = meanings.slice();
+    record.attempts += 1;
+    if (correct) {
+      record.correct += 1;
+      record.streak += 1;
+      record.bestStreak = Math.max(record.bestStreak || 0, record.streak);
+      if (reactionMs > 0 && reactionMs < 3500) {
+        record.ease = Math.min(3.2, record.ease + 0.08);
+      } else if (reactionMs > 9000) {
+        record.ease = Math.max(1.3, record.ease - 0.08);
+      }
+      record.interval = record.interval
+        ? Math.min(30 * 24 * 60 * 60 * 1000, record.interval * record.ease)
+        : 10 * 60 * 1000;
+    } else {
+      record.wrong += 1;
+      record.streak = 0;
+      record.ease = Math.max(1.3, record.ease - 0.15);
+      record.interval = 5 * 60 * 1000;
+    }
+    record.lastSeen = now;
+    record.nextReview = now + record.interval;
+    insightData[key] = record;
+    saveInsightData();
+    updateInsightBadge();
+  }
+
+  function formatNextReview(record) {
+    if (!record.nextReview || record.nextReview <= Date.now()) return "现在";
+    var date = new Date(record.nextReview);
+    return date.toLocaleString("zh-CN", {
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  }
+
+  function renderInsight() {
+    var records = insightRecords().sort(function (a, b) {
+      return (a.nextReview || 0) - (b.nextReview || 0);
+    });
+    var total = records.length;
+    var correct = records.reduce(function (sum, record) {
+      return sum + (record.correct || 0);
+    }, 0);
+    var attempts = records.reduce(function (sum, record) {
+      return sum + (record.attempts || 0);
+    }, 0);
+    dom.insightTotal.textContent = String(total);
+    dom.insightDue.textContent = String(insightDueCount());
+    dom.insightAccuracy.textContent = attempts
+      ? Math.round((correct / attempts) * 100) + "%"
+      : "--";
+    dom.insightList.innerHTML = "";
+    dom.insightStart.disabled = total === 0;
+
+    if (!total) {
+      var empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = "还没有记忆记录。先打几只词兽，或把不会的词直接收容。";
+      dom.insightList.appendChild(empty);
+      return;
+    }
+
+    records.slice(0, 20).forEach(function (record) {
+      var row = document.createElement("div");
+      row.className = "insight-row";
+      var title = document.createElement("strong");
+      title.textContent = record.en;
+      var meta = document.createElement("span");
+      var info = getLevelInfo(record.level);
+      var accuracy = record.attempts
+        ? Math.round((record.correct / record.attempts) * 100)
+        : 0;
+      meta.textContent =
+        info.short +
+        " · 正确率 " +
+        accuracy +
+        "% · 下次 " +
+        formatNextReview(record);
+      if (record.nextReview <= Date.now()) meta.textContent += " · 待复习";
+      row.appendChild(title);
+      row.appendChild(meta);
+      dom.insightList.appendChild(row);
+    });
+  }
+
+  function openInsight() {
+    state.modalOpen = true;
+    dom.helpModal.hidden = true;
+    dom.saveModal.hidden = true;
+    dom.containmentPanel.hidden = true;
+    dom.insightPanel.hidden = false;
+    dom.containmentTab.classList.remove("active");
+    dom.insightTab.classList.add("active");
+    dom.insightReview.hidden = true;
+    dom.insightStart.hidden = false;
+    renderInsight();
+    dom.containmentModal.hidden = false;
+    dom.containmentClose.focus();
+  }
+
+  function insightMeanings(record) {
+    if (record.cn && record.cn.length) return record.cn;
+    var pool = banks[record.level] || [];
+    var found = pool.filter(function (word) {
+      return word.en === record.en;
+    })[0];
+    return found ? found.cn : [];
+  }
+
+  function renderInsightGraph(en) {
+    dom.insightGraph.innerHTML = "";
+    var graph = wordGraph[en];
+    if (!graph) {
+      var none = document.createElement("span");
+      none.className = "graph-chip";
+      none.textContent = "暂无图谱记录 · 先记住核心释义";
+      dom.insightGraph.appendChild(none);
+      return;
+    }
+    var map = document.createElement("div");
+    map.className = "graph-map";
+    var center = document.createElement("span");
+    center.className = "graph-center";
+    center.textContent = en;
+    map.appendChild(center);
+    var vertices = [
+      ["词根", graph.root || "—"],
+      ["同义", (graph.synonyms || [])[0] || "—"],
+      ["反义", (graph.antonyms || [])[0] || "—"],
+      ["场景", graph.scene || "—"],
+      ["关联", (graph.related || [])[0] || "—"],
+      ["记忆", graph.memory || "—"]
+    ];
+    vertices.forEach(function (vertex, index) {
+      var node = document.createElement("span");
+      node.className = "graph-vertex g" + (index + 1);
+      node.textContent = vertex[0] + " · " + vertex[1];
+      map.appendChild(node);
+    });
+    dom.insightGraph.appendChild(map);
+
+    var items = [
+      ["词根", graph.root],
+      ["词缀", graph.affixes],
+      ["同义词", (graph.synonyms || []).join(" / ")],
+      ["反义词", (graph.antonyms || []).join(" / ")],
+      ["场景", graph.scene],
+      ["记忆法", graph.memory],
+      ["关联词", (graph.related || []).join(" / ")]
+    ];
+    items.forEach(function (item) {
+      var chip = document.createElement("span");
+      chip.className = "graph-chip";
+      var label = document.createElement("b");
+      label.textContent = item[0] + " ";
+      chip.appendChild(label);
+      chip.appendChild(document.createTextNode(item[1] || "—"));
+      dom.insightGraph.appendChild(chip);
+    });
+  }
+
+  function renderInsightCard() {
+    var record = insightQueue[insightIndex];
+    if (!record) {
+      dom.insightReview.hidden = true;
+      dom.insightStart.hidden = false;
+      dom.insightFeedback.textContent = "本轮复习完成。";
+      renderInsight();
+      return;
+    }
+    dom.insightReview.hidden = false;
+    dom.insightStart.hidden = true;
+    dom.insightLevel.textContent = getLevelInfo(record.level).label;
+    dom.insightWord.textContent = record.en;
+    dom.insightMeaningHint.textContent = "请回忆它的中文释义";
+    dom.insightInput.value = "";
+    dom.insightInput.disabled = false;
+    dom.insightFeedback.textContent = "";
+    dom.insightGraph.innerHTML = "";
+    dom.insightNext.hidden = true;
+    insightStartedAt = Date.now();
+    dom.insightInput.focus();
+  }
+
+  function startInsightReview() {
+    insightQueue = insightRecords().sort(function (a, b) {
+      return (a.nextReview || 0) - (b.nextReview || 0);
+    });
+    if (!insightQueue.length) {
+      toast("暂无复习记录", 2000);
+      return;
+    }
+    insightIndex = 0;
+    renderInsightCard();
+  }
+
+  function submitInsightReview() {
+    var record = insightQueue[insightIndex];
+    if (!record || dom.insightInput.disabled || insightComposing) return;
+    var value = normalizeAnswer(dom.insightInput.value);
+    if (!value) return;
+    var meanings = insightMeanings(record);
+    var correct = meanings.some(function (meaning) {
+      return matchesMeaning(value, meaning);
+    });
+    recordInsight(
+      record.en,
+      record.level,
+      correct,
+      Date.now() - insightStartedAt,
+      meanings
+    );
+    var latest = insightData[record.level + "|" + record.en] || record;
+    dom.insightInput.disabled = true;
+    dom.insightNext.hidden = false;
+    dom.insightFeedback.textContent = correct
+      ? "正确 · 下次复习 " + formatNextReview(latest)
+      : "再记一次 · 正确答案：" + meanings.join(" / ");
+    renderInsightGraph(record.en);
+    updateInsightBadge();
+  }
+
+  function nextInsightReview() {
+    insightIndex += 1;
+    renderInsightCard();
   }
 
   function resize() {
@@ -803,14 +1170,14 @@
     var used = state.enemies.map(function (enemy) {
       return enemy.en;
     });
-    return bank.filter(function (word) {
+    return currentBank().filter(function (word) {
       return used.indexOf(word.en) < 0;
     });
   }
 
   function pickWord() {
     var pool = availableWords();
-    if (!pool.length) pool = bank;
+    if (!pool.length) pool = currentBank();
     var normal = pool.filter(function (word) {
       return word.cn.length === 1;
     });
@@ -908,11 +1275,15 @@
     var raw = dom.answerInput.value;
     if (!raw.trim()) return;
     var value = normalizeAnswer(raw);
+    var reactionMs = state.answerStartedAt
+      ? Date.now() - state.answerStartedAt
+      : 0;
+    state.answerStartedAt = 0;
 
     var target = currentTarget(value);
     if (target) {
       dom.answerInput.value = "";
-      strike(target.enemy, target.index);
+      strike(target.enemy, target.index, reactionMs);
       return;
     }
 
@@ -922,10 +1293,17 @@
       toast("未命中 · 可以试试近义词，标点不用管");
     }
     breakCombo();
+    var nearest = null;
+    state.enemies.forEach(function (enemy) {
+      if (!nearest || enemy.p > nearest.p) nearest = enemy;
+    });
+    if (nearest) {
+      recordInsight(nearest.en, state.difficulty, false, reactionMs, nearest.meanings);
+    }
     shake(2);
   }
 
-  function strike(enemy, meaningIndex) {
+  function strike(enemy, meaningIndex, reactionMs) {
     var from = playerPoint();
     var to = enemyPoint(enemy);
     var durations = {
@@ -958,6 +1336,13 @@
     enemy.flash = 1;
     if (enemy.used.indexOf(meaningIndex) < 0) {
       enemy.used.push(meaningIndex);
+    recordInsight(
+      enemy.en,
+      state.difficulty,
+      true,
+      reactionMs || 0,
+      enemy.meanings
+    );
     }
     shake(shakes[state.weapon] || 3);
 
@@ -1092,6 +1477,7 @@
       return item !== enemy;
     });
     addContainment(enemy);
+    recordInsight(enemy.en, state.difficulty, false, 0, enemy.meanings);
     shake(3);
     toast("「" + enemy.en + "」溜走了，已进入收容所 · 无敌，不扣血", 2200);
     breakCombo();
@@ -1116,6 +1502,7 @@
   function sendToShelter(enemy) {
     if (!enemy || !state.started || state.modalOpen) return;
     addContainment(enemy);
+    recordInsight(enemy.en, state.difficulty, false, 0, enemy.meanings);
     state.enemies = state.enemies.filter(function (item) {
       return item !== enemy;
     });
@@ -1177,6 +1564,10 @@
     state.modalOpen = true;
     dom.helpModal.hidden = true;
     dom.saveModal.hidden = true;
+    dom.containmentPanel.hidden = false;
+    dom.insightPanel.hidden = true;
+    dom.containmentTab.classList.add("active");
+    dom.insightTab.classList.remove("active");
     renderContainment();
     dom.containmentModal.hidden = false;
     dom.containmentClose.focus();
@@ -1273,6 +1664,42 @@
     };
     toast("切换武器：" + names[weapon], 1000);
     scheduleAutosave();
+  }
+
+  function getLevelInfo(id) {
+    for (var i = 0; i < levelInfo.length; i++) {
+      if (levelInfo[i].id === id) return levelInfo[i];
+    }
+    return levelInfo[1] || levelInfo[0];
+  }
+
+  function updateDifficultyUI() {
+    var info = getLevelInfo(state.difficulty);
+    if (dom.difficultySelect) dom.difficultySelect.value = state.difficulty;
+    if (dom.difficultyHint) {
+      dom.difficultyHint.textContent =
+        info.label + "：" + info.hint + " · " + currentBank().length + " 词";
+    }
+    if (dom.difficultyPicker) {
+      dom.difficultyPicker
+        .querySelectorAll("[data-difficulty]")
+        .forEach(function (button) {
+          button.classList.toggle(
+            "active",
+            button.getAttribute("data-difficulty") === state.difficulty
+          );
+        });
+    }
+  }
+
+  function setDifficulty(id) {
+    if (!banks[id]) return;
+    state.difficulty = id;
+    writeText(STORAGE_DIFFICULTY, id);
+    updateDifficultyUI();
+    if (state.started) {
+      toast("下一波切换为 " + getLevelInfo(id).label, 2000);
+    }
   }
 
   function toggleSide() {
@@ -2237,6 +2664,25 @@
     if (data) loadRun(data, "自动存档");
   });
   dom.openSaveFromStart.addEventListener("click", openSaveModal);
+  dom.insightBtn.addEventListener("click", openInsight);
+  dom.openInsightFromStart.addEventListener("click", openInsight);
+  dom.insightStart.addEventListener("click", startInsightReview);
+  dom.insightNext.addEventListener("click", nextInsightReview);
+  dom.insightForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    submitInsightReview();
+  });
+  dom.insightInput.addEventListener("compositionstart", function () {
+    insightComposing = true;
+  });
+  dom.insightInput.addEventListener("compositionend", function () {
+    insightComposing = false;
+  });
+  dom.insightInput.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" && (insightComposing || event.isComposing)) {
+      event.preventDefault();
+    }
+  });
   dom.continueFromSave.addEventListener("click", function () {
     var data = readSave(STORAGE_AUTO);
     if (data) loadRun(data, "自动存档");
@@ -2250,6 +2696,14 @@
   dom.helpBtn.addEventListener("click", openHelp);
   dom.containmentBtn.addEventListener("click", openContainment);
   dom.containmentClose.addEventListener("click", closeModals);
+  dom.containmentTab.addEventListener("click", function () {
+    dom.containmentPanel.hidden = false;
+    dom.insightPanel.hidden = true;
+    dom.containmentTab.classList.add("active");
+    dom.insightTab.classList.remove("active");
+    renderContainment();
+  });
+  dom.insightTab.addEventListener("click", openInsight);
   dom.helpClose.addEventListener("click", closeModals);
   dom.containmentForm.addEventListener("submit", function (event) {
     event.preventDefault();
@@ -2281,6 +2735,7 @@
     }
 
     state.containment.unshift({ en: en, cn: meanings });
+    recordInsight(en, state.difficulty, false, 0, meanings);
     saveContainment();
     renderContainment();
     updateHUD();
@@ -2332,6 +2787,15 @@
 
   dom.advanceBtn.addEventListener("click", advance);
   dom.sideBtn.addEventListener("click", toggleSide);
+  dom.difficultyPicker.addEventListener("click", function (event) {
+    var button = event.target.closest
+      ? event.target.closest("[data-difficulty]")
+      : null;
+    if (button) setDifficulty(button.getAttribute("data-difficulty"));
+  });
+  dom.difficultySelect.addEventListener("change", function () {
+    setDifficulty(dom.difficultySelect.value);
+  });
   dom.bowBtn.addEventListener("click", function () {
     setWeapon("bow");
   });
@@ -2374,6 +2838,13 @@
   });
   dom.answerInput.addEventListener("compositionend", function () {
     state.composing = false;
+  });
+  dom.answerInput.addEventListener("input", function () {
+    if (!dom.answerInput.value) {
+      state.answerStartedAt = 0;
+    } else if (!state.answerStartedAt) {
+      state.answerStartedAt = Date.now();
+    }
   });
   dom.answerInput.addEventListener("keydown", function (event) {
     if (event.key === "Enter" && (state.composing || event.isComposing)) {
@@ -2463,6 +2934,9 @@
 
   /* ---------- 初始化 ---------- */
   resize();
+  if (!banks[state.difficulty]) state.difficulty = "junior";
+  updateDifficultyUI();
+  updateInsightBadge();
   updateHUD();
   updateTargets();
   renderContainment();
@@ -2482,6 +2956,10 @@
     window.QY_DEBUG = {
       start: startRun,
       reset: resetRun,
+      setDifficulty: setDifficulty,
+      openInsight: openInsight,
+      startInsight: startInsightReview,
+      recordInsight: recordInsight,
       advance: advance,
       serialize: serializeRun,
       load: loadRun,

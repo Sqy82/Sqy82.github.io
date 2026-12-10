@@ -14,20 +14,10 @@
     { id: "primary", label: "小学基础词", short: "小学", hint: "" },
     { id: "junior", label: "初中词汇", short: "初中", hint: "" },
     { id: "senior", label: "高中词汇", short: "高中", hint: "" },
-    { id: "transition", label: "过渡词汇", short: "过渡", hint: "" }
+    { id: "transition", label: "四六级词汇", short: "四六级", hint: "" }
   ];
   var aliases = window.WORD_ALIASES || {};
   var wordGraph = window.WORD_GRAPH || {};
-  var largeBanks = window.WORD_BANKS_LARGE || {};
-  Object.keys(largeBanks).forEach(function (key) {
-    if (Array.isArray(largeBanks[key]) && largeBanks[key].length) {
-      banks[key] = largeBanks[key];
-    }
-  });
-  var graphExtra = window.WORD_GRAPH_EXTRA || {};
-  Object.keys(graphExtra).forEach(function (key) {
-    if (!wordGraph[key]) wordGraph[key] = graphExtra[key];
-  });
   if (!banks.transition || !banks.transition.length) {
     return;
   }
@@ -128,6 +118,8 @@
     continueFromSave: document.getElementById("continueFromSave"),
     difficultyPicker: document.getElementById("difficultyPicker"),
     difficultyHint: document.getElementById("difficultyHint"),
+    difficultySelectStart: document.getElementById("difficultySelectStart"),
+    loadStatus: document.getElementById("loadStatus"),
     openInsightFromStart: document.getElementById("openInsightFromStart"),
     insightTotal: document.getElementById("insightTotal"),
     insightDue: document.getElementById("insightDue"),
@@ -269,6 +261,20 @@
 
   function currentBank() {
     return banks[state.difficulty] || banks.transition || [];
+  }
+
+  function applyLargeBanks() {
+    var large = window.WORD_BANKS_LARGE || {};
+    Object.keys(large).forEach(function (key) {
+      if (Array.isArray(large[key]) && large[key].length) {
+        banks[key] = large[key];
+      }
+    });
+    var extra = window.WORD_GRAPH_EXTRA || {};
+    Object.keys(extra).forEach(function (key) {
+      if (!wordGraph[key]) wordGraph[key] = extra[key];
+    });
+    if (typeof updateDifficultyUI === "function") updateDifficultyUI();
   }
 
   function loadContainment() {
@@ -1676,9 +1682,17 @@
   function updateDifficultyUI() {
     var info = getLevelInfo(state.difficulty);
     if (dom.difficultySelect) dom.difficultySelect.value = state.difficulty;
+    if (dom.difficultySelectStart) {
+      dom.difficultySelectStart.value = state.difficulty;
+    }
     if (dom.difficultyHint) {
       dom.difficultyHint.textContent =
         info.label + "：" + info.hint + " · " + currentBank().length + " 词";
+    }
+    if (dom.loadStatus) {
+      dom.loadStatus.textContent =
+        "词库已加载 · " + currentBank().length + " 词 · " + info.label;
+      dom.loadStatus.classList.add("ready");
     }
     if (dom.difficultyPicker) {
       dom.difficultyPicker
@@ -2796,6 +2810,9 @@
   dom.difficultySelect.addEventListener("change", function () {
     setDifficulty(dom.difficultySelect.value);
   });
+  dom.difficultySelectStart.addEventListener("change", function () {
+    setDifficulty(dom.difficultySelectStart.value);
+  });
   dom.bowBtn.addEventListener("click", function () {
     setWeapon("bow");
   });
@@ -2935,6 +2952,8 @@
   /* ---------- 初始化 ---------- */
   resize();
   if (!banks[state.difficulty]) state.difficulty = "junior";
+  applyLargeBanks();
+  window.addEventListener("qingyun-worddata-ready", applyLargeBanks);
   updateDifficultyUI();
   updateInsightBadge();
   updateHUD();

@@ -389,12 +389,12 @@ window.WORD_ALIASES = {
   "假装": ["装作"]
 };
 
-/* 四档词库：小学基础词、初中词汇、高中词汇、过渡词汇。 */
+/* 四档词库：小学基础词、初中词汇、高中词汇、四六级词汇。 */
 window.WORD_LEVELS = [
   { id: "primary", label: "小学基础词", short: "小学", hint: "从身边的词开始，节奏最慢。" },
   { id: "junior", label: "初中词汇", short: "初中", hint: "常见动作、学习和生活环境词。" },
   { id: "senior", label: "高中词汇", short: "高中", hint: "更抽象，适合积累阅读词汇。" },
-  { id: "transition", label: "过渡词汇", short: "过渡", hint: "四六级方向的衔接词，挑战更高。" }
+  { id: "transition", label: "四六级词汇", short: "四六级", hint: "四六级方向的衔接词，挑战更高。" }
 ];
 
 window.WORD_BANKS = {

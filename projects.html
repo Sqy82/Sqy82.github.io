@@ -6,8 +6,8 @@
   <title>项目作品 · 青云防线</title>
   <meta name="description" content="青云防线作品试玩：四六级单词、探索推进、中文输入、多义护盾与坏蛋收容所。" />
   <script>document.documentElement.classList.add("js");</script>
-  <link rel="stylesheet" href="style.css?v=20261210" />
-  <link rel="stylesheet" href="game.css?v=20261210" />
+  <link rel="stylesheet" href="style.css?v=20261211" />
+  <link rel="stylesheet" href="game.css?v=20261211" />
 </head>
 <body data-page="game" class="game-body">
   <header class="site-header game-header">
@@ -53,7 +53,7 @@
             <option value="primary">小学</option>
             <option value="junior" selected="selected">初中</option>
             <option value="senior">高中</option>
-            <option value="transition">过渡</option>
+          <option value="transition">四六级</option>
           </select>
         </div>
         <div class="hud-stat">
@@ -136,9 +136,19 @@
           <button type="button" data-difficulty="primary">小学基础词</button>
           <button type="button" data-difficulty="junior">初中词汇</button>
           <button type="button" data-difficulty="senior">高中词汇</button>
-          <button type="button" data-difficulty="transition">过渡词汇</button>
+          <button type="button" data-difficulty="transition">四六级词汇</button>
         </div>
+        <label class="start-difficulty">
+          <span>选择难度</span>
+          <select id="difficultySelectStart">
+            <option value="primary">小学基础词</option>
+            <option value="junior" selected="selected">初中词汇</option>
+            <option value="senior">高中词汇</option>
+            <option value="transition">四六级词汇</option>
+          </select>
+        </label>
         <p class="difficulty-hint" id="difficultyHint">初中词汇：常见动作、学习和生活环境词。</p>
+        <p class="load-status" id="loadStatus">正在加载四六级词库…</p>
         <ul class="overlay-rules">
           <li><kbd>↑</kbd> 每次前进 8 格；第 24 格触发第一处词兽（约 3 次）。有词兽时必须先清场。</li>
           <li>输入中文，<kbd>Enter</kbd> 发射。护盾可以任意顺序击破，近义词也算。</li>
@@ -252,7 +262,7 @@
           </div>
           <div class="help-row">
             <span class="keycap">难</span>
-            <div><strong>切换难度</strong><p>开始界面或游戏上方的难度下拉框都可以选择小学、初中、高中、过渡词汇；切换后下一波词兽使用新词库。</p></div>
+            <div><strong>切换难度</strong><p>开始界面或游戏上方的难度下拉框都可以选择小学、初中、高中、四六级词汇；切换后下一波词兽使用新词库。</p></div>
           </div>
           <div class="help-row">
             <span class="keycap">洞</span>
@@ -281,10 +291,11 @@
 
   </main>
 
-  <script src="words.js?v=20261210"></script>
-  <script src="worddata.js?v=20261210"></script>
-  <script src="main.js?v=20261210"></script>
-  <script src="game.js?v=20261210"></script>
+  <script src="words.js?v=20261211"></script>
+  <script src="main.js?v=20261211"></script>
+  <script src="game.js?v=20261211"></script>
+  <script src="worddata.js?v=20261211" async></script>
 </body>
 </html>
+
 

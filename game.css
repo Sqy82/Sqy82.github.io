@@ -1797,6 +1797,39 @@ select {
   font-size: 0.75rem !important;
 }
 
+.start-difficulty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  margin: 0 0 0.55rem;
+  color: var(--faint);
+  font-family: var(--font-tech);
+  font-size: 0.7rem;
+}
+
+.start-difficulty select {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  color: var(--cyan);
+  background: #07111b;
+  font-family: var(--font-tech);
+  font-size: 0.72rem;
+}
+
+.load-status {
+  min-height: 1rem;
+  margin: 0 0 0.6rem;
+  color: var(--faint);
+  font-family: var(--font-tech);
+  font-size: 0.68rem;
+}
+
+.load-status.ready {
+  color: var(--lime);
+}
+
 .overlay-rules li {
   padding: 0.45rem 0.6rem;
   border-left: 2px solid var(--line-strong);
